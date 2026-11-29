@@ -43,8 +43,9 @@ let assert_that value matcher = matcher value
 (* Basic Matchers                                                            *)
 (* ========================================================================== *)
 
-let equal_to ?(cmp = ( = )) ?(msg = "Values should be equal") expected actual =
-  assert_equal expected actual ~cmp ~msg
+let equal_to ?(cmp = ( = )) ?printer ?(msg = "Values should be equal") expected
+    actual =
+  assert_equal expected actual ~cmp ?printer ~msg
 
 let field accessor matcher value = matcher (accessor value)
 let all_of checks value = List.iter (fun check -> check value) checks
