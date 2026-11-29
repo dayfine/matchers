@@ -1,4 +1,3 @@
-open Core
 open OUnit2
 
 module type Ord = sig
@@ -44,12 +43,11 @@ let assert_that value matcher = matcher value
 (* Basic Matchers                                                            *)
 (* ========================================================================== *)
 
-let equal_to ?(cmp = Poly.equal) ?(msg = "Values should be equal") expected
-    actual =
+let equal_to ?(cmp = ( = )) ?(msg = "Values should be equal") expected actual =
   assert_equal expected actual ~cmp ~msg
 
 let field accessor matcher value = matcher (accessor value)
-let all_of checks value = List.iter checks ~f:(fun check -> check value)
+let all_of checks value = List.iter (fun check -> check value) checks
 
 let not_ ?(msg = "Expected matcher to fail but it succeeded") matcher value =
   let passed =
@@ -64,8 +62,16 @@ let not_ ?(msg = "Expected matcher to fail but it succeeded") matcher value =
 (* String Matchers                                                            *)
 (* ========================================================================== *)
 
+(* Whether [substring] occurs in [s]; the empty string occurs in every string. *)
+let _is_substring s ~substring =
+  let n = String.length s and m = String.length substring in
+  let rec from i =
+    i + m <= n && (String.sub s i m = substring || from (i + 1))
+  in
+  from 0
+
 let contains_substring ?msg substring actual =
-  if not (String.is_substring actual ~substring) then
+  if not (_is_substring actual ~substring) then
     let default_msg =
       Printf.sprintf "Expected string to contain substring %S but got: %S"
         substring actual
@@ -131,7 +137,7 @@ let _float_equal_failure ~epsilon ~note expected actual =
 
 (* Equal infinities have a NaN difference, so test exact equality first. *)
 let _floats_differ ~epsilon expected actual =
-  Float.(expected <> actual) && Float.(abs (expected - actual) >= epsilon)
+  expected <> actual && Float.abs (expected -. actual) >= epsilon
 
 let float_equal ?(epsilon = 1e-9) ?(nan_equal = false) expected actual =
   let fail ~note = _float_equal_failure ~epsilon ~note expected actual in
@@ -177,7 +183,7 @@ let is_between (type a) (module M : Ord with type t = a) ~low ~high actual =
 (* List Matchers                                                             *)
 (* ========================================================================== *)
 
-let each matcher list = List.iter list ~f:matcher
+let each matcher list = List.iter matcher list
 
 let one matcher list =
   match list with
@@ -192,38 +198,38 @@ let elements_are matchers list =
     assert_failure
       (Printf.sprintf "List length (%d) does not match matchers length (%d)"
          (List.length list) (List.length matchers))
-  else List.iter2_exn list matchers ~f:(fun elem matcher -> matcher elem)
+  else List.iter2 (fun elem matcher -> matcher elem) list matchers
 
 let _matcher_row element matchers =
-  List.map matchers ~f:(fun matcher ->
+  List.map
+    (fun matcher ->
       try
         matcher element;
         true
       with _ -> false)
+    matchers
 
 (* Build match matrix: matrix.(i).(j) = true if element i satisfies matcher j *)
 let _build_match_matrix list matchers =
-  List.map list ~f:(fun element -> _matcher_row element matchers)
+  List.map (fun element -> _matcher_row element matchers) list
 
 let _format_unmatched prefix unmatched =
   Printf.sprintf "%s: %s" prefix
-    (String.concat ~sep:", " (List.map unmatched ~f:(Printf.sprintf "#%d")))
+    (String.concat ", " (List.map (Printf.sprintf "#%d") unmatched))
+
+(* The indices of the [false] entries of [flags]. *)
+let _false_indices flags =
+  List.concat (List.mapi (fun i flag -> if flag then [] else [ i ]) flags)
 
 let _assert_all_matched matchers list =
   let matrix = _build_match_matrix list matchers in
   let matcher_matched =
-    List.init (List.length matchers) ~f:(fun j ->
-        List.exists matrix ~f:(fun row -> List.nth_exn row j))
+    List.init (List.length matchers) (fun j ->
+        List.exists (fun row -> List.nth row j) matrix)
   in
-  let element_matched =
-    List.map matrix ~f:(fun row -> List.exists row ~f:Fn.id)
-  in
-  let unmatched_matchers =
-    List.filter_mapi matcher_matched ~f:(fun i m -> Option.some_if (not m) i)
-  in
-  let unmatched_elements =
-    List.filter_mapi element_matched ~f:(fun i m -> Option.some_if (not m) i)
-  in
+  let element_matched = List.map (List.exists Fun.id) matrix in
+  let unmatched_matchers = _false_indices matcher_matched in
+  let unmatched_elements = _false_indices element_matched in
   let matchers_report =
     _format_unmatched "matchers without matching elements" unmatched_matchers
   in
@@ -231,14 +237,10 @@ let _assert_all_matched matchers list =
     _format_unmatched "elements without matching matchers" unmatched_elements
   in
   let msgs =
-    List.filter_map ~f:Fn.id
-      [
-        Option.some_if (not (List.is_empty unmatched_matchers)) matchers_report;
-        Option.some_if (not (List.is_empty unmatched_elements)) elements_report;
-      ]
+    (if List.is_empty unmatched_matchers then [] else [ matchers_report ])
+    @ if List.is_empty unmatched_elements then [] else [ elements_report ]
   in
-  if not (List.is_empty msgs) then
-    assert_failure (String.concat ~sep:"\nand " msgs)
+  if not (List.is_empty msgs) then assert_failure (String.concat "\nand " msgs)
 
 let unordered_elements_are matchers list =
   if List.length matchers <> List.length list then
@@ -263,11 +265,14 @@ let is_empty list =
 (* Map Matchers                                                               *)
 (* ========================================================================== *)
 
-let contains_entry key value_matcher map =
-  match Map.find map key with
-  | None -> assert_failure "Expected map to contain key, but key not found"
-  | Some v -> value_matcher v
+module Map_matchers (M : Map.S) = struct
+  let contains_entry key value_matcher map =
+    match M.find_opt key map with
+    | None -> assert_failure "Expected map to contain key, but key not found"
+    | Some v -> value_matcher v
 
-let map_includes entries map =
-  List.iter entries ~f:(fun (key, value_matcher) ->
-      contains_entry key value_matcher map)
+  let map_includes entries map =
+    List.iter
+      (fun (key, value_matcher) -> contains_entry key value_matcher map)
+      entries
+end

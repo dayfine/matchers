@@ -1,0 +1,4 @@
+(library
+ (name core_matchers)
+ (public_name core_matchers)
+ (libraries core ounit2 matchers))

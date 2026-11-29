@@ -1,7 +1,7 @@
 # matchers
 
 Composable test matchers for OCaml and OUnit2, split out of
-[dayfine/trading](https://github.com/dayfine/trading). Four opam packages
+[dayfine/trading](https://github.com/dayfine/trading). Five opam packages
 live in this repo:
 
 - **`status`**: Abseil-style status codes (`Ok`, `Invalid_argument`,
@@ -13,8 +13,13 @@ live in this repo:
   matcher` applies one. It includes `equal_to`, `float_equal` (NaN-aware),
   `gt`/`ge`/`lt`/`le`, `field`, `all_of`, `not_`, `is_ok_and_holds`,
   `is_error_and_holds`, `is_some_and`, `elements_are`,
-  `unordered_elements_are`, `each`, `one`, `contains_entry` and more. The
-  Result matchers work for any error type. No dependency on `status`.
+  `unordered_elements_are`, `each`, `one`, `Map_matchers` (for a `Map.Make`
+  map) and more. The Result matchers
+  work for any error type. Needs only the standard library and OUnit2 (no
+  `core`, no `status`), so it builds wherever OUnit2 does, Windows included.
+- **`core_matchers`**: matchers for Jane Street `Core` containers:
+  `contains_entry` and `map_includes` on `Core.Map.t`. Depends on `core` and
+  `matchers`.
 - **`status_matchers`**: matchers for `Status.status_or`. `is_error_with code
   ~msg` checks the status code and message; `is_ok`, `is_ok_and_holds` and
   `is_error` shadow the generic ones and print the status when they fail.
@@ -27,12 +32,14 @@ live in this repo:
 ## Install
 
 Not on opam-repository; pin from git. `status_matchers` needs `matchers` and
-`status`, and the ppx tests use `matchers`, so pin the ones you use:
+`status`, `core_matchers` needs `matchers`, and the ppx tests use `matchers`,
+so pin the ones you use:
 
 ```sh
 opam pin add status git+https://github.com/dayfine/matchers.git
 opam pin add matchers git+https://github.com/dayfine/matchers.git
 opam pin add status_matchers git+https://github.com/dayfine/matchers.git
+opam pin add core_matchers git+https://github.com/dayfine/matchers.git
 opam pin add ppx_test_matcher git+https://github.com/dayfine/matchers.git
 ```
 

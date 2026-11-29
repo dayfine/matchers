@@ -286,6 +286,33 @@ let test_result_matchers_any_error_type _ =
   assert_that r (is_error_and_holds (equal_to 42));
   assert_that (Ok "x" : (string, int) Result.t) (is_ok_and_holds (equal_to "x"))
 
+(* Map_matchers                                                          *)
+
+module String_map = Map.Make (String)
+module SM = Map_matchers (String_map)
+
+let metrics = String_map.of_list [ ("pnl", 1234.0); ("win_rate", 60.0) ]
+
+let test_map_contains_entry_passes _ =
+  assert_that metrics (SM.contains_entry "pnl" (float_equal 1234.0))
+
+let test_map_contains_entry_fails_on_missing_key _ =
+  assert_fails (fun () ->
+      assert_that metrics (SM.contains_entry "sharpe" (float_equal 1.0)))
+
+let test_map_contains_entry_fails_on_wrong_value _ =
+  assert_fails (fun () ->
+      assert_that metrics (SM.contains_entry "pnl" (float_equal 1.0)))
+
+let test_map_includes_passes_on_a_subset _ =
+  assert_that metrics (SM.map_includes [ ("win_rate", float_equal 60.0) ])
+
+let test_map_includes_fails_on_missing_key _ =
+  assert_fails (fun () ->
+      assert_that metrics
+        (SM.map_includes
+           [ ("pnl", float_equal 1234.0); ("sharpe", float_equal 1.0) ]))
+
 let suite =
   "matchers"
   >::: [
@@ -353,6 +380,15 @@ let suite =
          "is_error_and_holds_generic" >:: test_is_error_and_holds_generic;
          "result_matchers_any_error_type"
          >:: test_result_matchers_any_error_type;
+         "map_contains_entry_passes" >:: test_map_contains_entry_passes;
+         "map_contains_entry_fails_on_missing_key"
+         >:: test_map_contains_entry_fails_on_missing_key;
+         "map_contains_entry_fails_on_wrong_value"
+         >:: test_map_contains_entry_fails_on_wrong_value;
+         "map_includes_passes_on_a_subset"
+         >:: test_map_includes_passes_on_a_subset;
+         "map_includes_fails_on_missing_key"
+         >:: test_map_includes_fails_on_missing_key;
        ]
 
 let () = run_test_tt_main suite

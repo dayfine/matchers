@@ -128,8 +128,8 @@ val all_of : ('a -> unit) list -> 'a -> unit
 
 val contains_substring : ?msg:string -> string -> string matcher
 (** [contains_substring ?msg substring] asserts the actual string contains
-    [substring] (via [String.is_substring]). Optionally takes a custom failure
-    message; otherwise reports the expected substring and the actual string.
+    [substring]. Optionally takes a custom failure message; otherwise reports
+    the expected substring and the actual string.
 
     Use this instead of wrapping [String.is_substring] in [equal_to true] — that
     pattern violates the test-pattern rule against boolean equality in
@@ -427,24 +427,33 @@ val is_empty : 'a list matcher
     assert_that pending_orders is_empty
     ]} *)
 
-(** {1 Map Matchers} *)
+(** {1 Map Matchers}
 
-val contains_entry : 'k -> 'v matcher -> ('k, 'v, 'cmp) Core.Map.t matcher
-(** [contains_entry key matcher] checks the map contains [key] and the value
-    satisfies [matcher]. Fails if key is missing.
+    For a standard-library map made with [Map.Make]. Maps from Jane Street
+    [Core] have their own matchers in the [core_matchers] package. *)
 
-    Example:
-    {[
-    assert_that metrics (contains_entry TotalPnl (float_equal 1234.0))
-    ]} *)
+(** Matchers for the maps of [M]. *)
+module Map_matchers (M : Map.S) : sig
+  val contains_entry : M.key -> 'v matcher -> 'v M.t matcher
+  (** [contains_entry key matcher] checks the map contains [key] and the value
+      satisfies [matcher]. Fails if the key is missing.
 
-val map_includes : ('k * 'v matcher) list -> ('k, 'v, 'cmp) Core.Map.t matcher
-(** [map_includes entries] checks the map contains all listed entries. The map
-    may contain additional keys not listed.
+      Example:
+      {[
+      module String_map = Map.Make (String)
+      module SM = Map_matchers (String_map)
 
-    Example:
-    {[
-    assert_that metrics
-      (map_includes
-         [ (TotalPnl, float_equal 1234.0); (WinRate, float_equal 60.0) ])
-    ]} *)
+      assert_that metrics (SM.contains_entry "pnl" (float_equal 1234.0))
+      ]} *)
+
+  val map_includes : (M.key * 'v matcher) list -> 'v M.t matcher
+  (** [map_includes entries] checks the map contains all listed entries. The map
+      may contain additional keys not listed.
+
+      Example:
+      {[
+      assert_that metrics
+        (SM.map_includes
+           [ ("pnl", float_equal 1234.0); ("win_rate", float_equal 60.0) ])
+      ]} *)
+end
