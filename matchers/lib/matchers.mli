@@ -55,9 +55,17 @@ val assert_that : 'a -> 'a matcher -> unit
 
 (** {1 Basic Matchers} *)
 
-val equal_to : ?cmp:('a -> 'a -> bool) -> ?msg:string -> 'a -> 'a -> unit
-(** [equal_to ?cmp ?msg expected actual] asserts that [actual] equals
-    [expected]. Optionally takes a custom comparison function and message.
+val equal_to :
+  ?cmp:('a -> 'a -> bool) ->
+  ?printer:('a -> string) ->
+  ?msg:string ->
+  'a ->
+  'a ->
+  unit
+(** [equal_to ?cmp ?printer ?msg expected actual] asserts that [actual] equals
+    [expected]. Optionally takes a custom comparison function and message. With
+    [printer], a failure also shows the expected and the actual value (OUnit's
+    "expected: ... but got: ..."); without it, only [msg].
 
     Example:
     {[
@@ -65,6 +73,9 @@ val equal_to : ?cmp:('a -> 'a -> bool) -> ?msg:string -> 'a -> 'a -> unit
     ]}
     {[
     field (fun r -> r.order_id) (equal_to "order123")
+    ]}
+    {[
+    assert_that count (equal_to ~printer:string_of_int 3)
     ]} *)
 
 val field : ('a -> 'b) -> ('b -> unit) -> 'a -> unit

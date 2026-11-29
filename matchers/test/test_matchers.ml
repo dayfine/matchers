@@ -21,6 +21,17 @@ let assert_fails_naming ~substring f =
 let nan = Float.nan
 
 (* ------------------------------------------------------------------ *)
+(* equal_to ~printer                                                    *)
+(* ------------------------------------------------------------------ *)
+
+let test_equal_to_printer_shows_both_values _ =
+  assert_fails_naming ~substring:"expected: 3 but got: 4" (fun () ->
+      assert_that 4 (equal_to ~printer:string_of_int 3))
+
+let test_equal_to_printer_passes_on_equal _ =
+  assert_that 3 (equal_to ~printer:string_of_int 3)
+
+(* ------------------------------------------------------------------ *)
 (* not_                                                                 *)
 (* ------------------------------------------------------------------ *)
 
@@ -316,6 +327,10 @@ let test_map_includes_fails_on_missing_key _ =
 let suite =
   "matchers"
   >::: [
+         "equal_to_printer_shows_both_values"
+         >:: test_equal_to_printer_shows_both_values;
+         "equal_to_printer_passes_on_equal"
+         >:: test_equal_to_printer_passes_on_equal;
          "not_passes_when_inner_fails" >:: test_not_passes_when_inner_fails;
          "not_fails_when_inner_passes" >:: test_not_fails_when_inner_passes;
          "gt_passes" >:: test_gt_passes;
