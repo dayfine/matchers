@@ -1,0 +1,4 @@
+(test
+ (name test_core_matchers)
+ (package core_matchers)
+ (libraries core core_matchers matchers ounit2))

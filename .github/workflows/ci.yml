@@ -25,3 +25,18 @@ jobs:
         run: |
           opam install ocamlformat.$(awk -F' *= *' '$1 == "version" {print $2}' .ocamlformat)
           opam exec -- dune build @fmt
+
+  # matchers and ppx_test_matcher need no Jane Street core, which opam does not
+  # offer on Windows: build and test just those two there.
+  windows-core-free:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.2"
+
+      - run: opam install ./matchers.opam ./ppx_test_matcher.opam --deps-only --with-test --yes
+
+      - run: opam exec -- dune build -p matchers,ppx_test_matcher @install @runtest
