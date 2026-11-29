@@ -426,3 +426,34 @@ val is_empty : 'a list matcher
     {[
     assert_that pending_orders is_empty
     ]} *)
+
+(** {1 Map Matchers}
+
+    For a standard-library map made with [Map.Make]. Maps from Jane Street
+    [Core] have their own matchers in the [core_matchers] package. *)
+
+(** Matchers for the maps of [M]. *)
+module Map_matchers (M : Map.S) : sig
+  val contains_entry : M.key -> 'v matcher -> 'v M.t matcher
+  (** [contains_entry key matcher] checks the map contains [key] and the value
+      satisfies [matcher]. Fails if the key is missing.
+
+      Example:
+      {[
+      module String_map = Map.Make (String)
+      module SM = Map_matchers (String_map)
+
+      assert_that metrics (SM.contains_entry "pnl" (float_equal 1234.0))
+      ]} *)
+
+  val map_includes : (M.key * 'v matcher) list -> 'v M.t matcher
+  (** [map_includes entries] checks the map contains all listed entries. The map
+      may contain additional keys not listed.
+
+      Example:
+      {[
+      assert_that metrics
+        (SM.map_includes
+           [ ("pnl", float_equal 1234.0); ("win_rate", float_equal 60.0) ])
+      ]} *)
+end

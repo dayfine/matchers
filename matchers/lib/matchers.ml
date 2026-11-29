@@ -260,3 +260,19 @@ let is_empty list =
     assert_failure
       (Printf.sprintf "Expected empty list but got %d elements"
          (List.length list))
+
+(* ========================================================================== *)
+(* Map Matchers                                                               *)
+(* ========================================================================== *)
+
+module Map_matchers (M : Map.S) = struct
+  let contains_entry key value_matcher map =
+    match M.find_opt key map with
+    | None -> assert_failure "Expected map to contain key, but key not found"
+    | Some v -> value_matcher v
+
+  let map_includes entries map =
+    List.iter
+      (fun (key, value_matcher) -> contains_entry key value_matcher map)
+      entries
+end

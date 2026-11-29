@@ -13,7 +13,8 @@ live in this repo:
   matcher` applies one. It includes `equal_to`, `float_equal` (NaN-aware),
   `gt`/`ge`/`lt`/`le`, `field`, `all_of`, `not_`, `is_ok_and_holds`,
   `is_error_and_holds`, `is_some_and`, `elements_are`,
-  `unordered_elements_are`, `each`, `one` and more. The Result matchers
+  `unordered_elements_are`, `each`, `one`, `Map_matchers` (for a `Map.Make`
+  map) and more. The Result matchers
   work for any error type. Needs only the standard library and OUnit2 (no
   `core`, no `status`), so it builds wherever OUnit2 does, Windows included.
 - **`core_matchers`**: matchers for Jane Street `Core` containers:

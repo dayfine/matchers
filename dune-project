@@ -2,7 +2,7 @@
 
 (name matchers)
 
-(version 0.1.0)
+(version 0.2.0)
 
 (generate_opam_files true)
 
@@ -31,7 +31,7 @@
  (name matchers)
  (synopsis "Composable test matchers for OUnit2")
  (description
-  "A fluent matcher API for OUnit2 tests: equality, float and ordering matchers, field and combinator matchers, generic Result and Option matchers, and list matchers. Needs only the standard library and OUnit2.")
+  "A fluent matcher API for OUnit2 tests: equality, float and ordering matchers, field and combinator matchers, generic Result and Option matchers, and list and standard-library map matchers. Needs only the standard library and OUnit2.")
  (depends
   (ocaml
    (>= 5.2.0))
